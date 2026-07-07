@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskHub | Giriş Paneli</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="auth-container">
+        <div class="auth-header">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <path d="M9 12l2 2 4-4"></path>
+                </svg>
+            </div>
+            <h1>TaskHub</h1>
+            <p id="authSubtitle">Proje ve Takım Yönetim Paneli</p>
+        </div>
+
+        <div class="global-msg hidden" id="globalMsg"></div>
+
+        <div id="loginForm">
+            <form id="authLoginForm">
+                <div class="input-field">
+                    <label for="loginEmail">E-posta Adresi</label>
+                    <input type="email" id="loginEmail" placeholder="ornek@mail.com" required>
+                </div>
+
+                <div class="input-field">
+                    <label for="loginPassword">Şifre</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" required>
+                </div>
+
+                <button type="submit" class="submit-btn">Giriş Yap</button>
+            </form>
+            <p class="switch-mode">Hesabınız yok mu? <a href="#" id="toRegister">Yeni Hesap Oluştur</a></p>
+        </div>
+
+        <div id="registerForm" class="hidden">
+            <form id="authRegisterForm">
+                <div class="input-field">
+                    <label for="regName">Tam Adınız</label>
+                    <input type="text" id="regName" placeholder="Ahmet Yılmaz" required>
+                </div>
+
+                <div class="input-field">
+                    <label for="regEmail">E-posta Adresi</label>
+                    <input type="email" id="regEmail" placeholder="ornek@mail.com" required>
+                </div>
+
+                <div class="input-field">
+                    <label for="regPassword">Şifre</label>
+                    <input type="password" id="regPassword" placeholder="Minimum 6 karakter" required>
+                </div>
+
+                <button type="submit" class="submit-btn">Hesap Oluştur</button>
+            </form>
+            <p class="switch-mode">Zaten üye misiniz? <a href="#" id="toLogin">Giriş Ekranına Dön</a></p>
+        </div>
+
+        <div class="auth-footer">
+            &copy; 2026 TaskHub Inc. Tüm hakları saklıdır.
+        </div>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const authSubtitle = document.getElementById('authSubtitle');
+        const globalMsg = document.getElementById('globalMsg');
+
+        // Mesaj gösterme fonksiyonu (Alert yerine şık bildirim şeridi)
+        function showMessage(text, isSuccess = false) {
+            globalMsg.innerText = text;
+            globalMsg.className = isSuccess ? "global-msg success" : "global-msg error";
+            globalMsg.classList.remove('hidden');
+        }
+
+        function hideMessage() {
+            globalMsg.classList.add('hidden');
+        }
+
+        // Formlar arası geçişler
+        document.getElementById('toRegister').addEventListener('click', (e) => {
+            e.preventDefault();
+            hideMessage();
+            loginForm.classList.add('hidden');
+            registerForm.classList.remove('hidden');
+            authSubtitle.innerText = "Ekibinizi yönetmeye başlamak için ilk adımı atın.";
+        });
+
+        document.getElementById('toLogin').addEventListener('click', (e) => {
+            e.preventDefault();
+            hideMessage();
+            registerForm.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+            authSubtitle.innerText = "Proje ve Takım Yönetim Paneli";
+        });
+
+        // ==========================================
+        // BACKEND KAYIT İŞLEMİ
+        // ==========================================
+        const authRegisterForm = document.getElementById('authRegisterForm');
+        authRegisterForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideMessage();
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+
+            try {
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage("Hesabınız başarıyla oluşturuldu! Yönlendiriliyorsunuz...", true);
+                    authRegisterForm.reset();
+                    setTimeout(() => { document.getElementById('toLogin').click(); }, 2000);
+                } else {
+                    showMessage(data.hata || "Kayıt sırasında bir sorun oluştu.");
+                }
+            } catch (error) {
+                showMessage("Sunucuyla bağlantı kurulamadı.");
+            }
+        });
+
+        // ==========================================
+        // BACKEND GİRİŞ İŞLEMİ
+        // ==========================================
+        const authLoginForm = document.getElementById('authLoginForm');
+        authLoginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideMessage();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage(`Giriş başarılı. Hoş geldiniz, ${data.kullanici.name}!`, true);
+                    
+                    localStorage.setItem('user_id', data.kullanici.id);
+                    localStorage.setItem('user_name', data.kullanici.name);
+                    
+                    window.location.href = '/panel.html';
+                } else {
+                    showMessage(data.hata || "E-posta adresi veya şifre hatalı.");
+                }
+            } catch (error) {
+                showMessage("Sunucuyla bağlantı kurulamadı.");
+            }
+        });
+    </script>
+</body>
+</html>

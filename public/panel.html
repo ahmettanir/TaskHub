@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskHub | Yönetim Paneli</title>
+    <link rel="stylesheet" href="panel-style.css?v=1.4">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-brand">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <path d="M9 12l2 2 4-4"></path>
+            </svg>
+            <span>TaskHub</span>
+        </div>
+        <div class="user-info">
+            <div class="avatar-box" id="userAvatar">-</div>
+            <span id="welcomeText">Yükleniyor...</span>
+            <button id="logoutBtn" class="logout-btn">Güvenli Çıkış</button>
+        </div>
+    </header>
+
+    <main class="panel-container">
+        <div class="panel-header">
+            <h2>Proje Görevleri</h2>
+            <button id="openModalBtn" class="add-task-btn">+ Yeni Görev</button>
+        </div>
+
+        <div class="kanban-board">
+            <div class="kanban-column" id="col-todo">
+                <div class="column-title">
+                    <span class="dot todo-dot"></span>
+                    <h3>Yapılacaklar</h3>
+                    <span class="task-count" id="todo-count">0</span>
+                </div>
+                <div class="task-list" id="todo"></div>
+            </div>
+
+            <div class="kanban-column" id="col-in_progress">
+                <div class="column-title">
+                    <span class="dot inprogress-dot"></span>
+                    <h3>Yapılıyor</h3>
+                    <span class="task-count" id="inprogress-count">0</span>
+                </div>
+                <div class="task-list" id="in_progress"></div>
+            </div>
+
+            <div class="kanban-column" id="col-done">
+                <div class="column-title">
+                    <span class="dot done-dot"></span>
+                    <h3>Tamamlandı</h3>
+                    <span class="task-count" id="done-count">0</span>
+                </div>
+                <div class="task-list" id="done"></div>
+            </div>
+        </div>
+    </main>
+
+    <div id="taskModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalTitle">Yeni Görev Oluştur</h3>
+                <button id="closeModalBtn" class="close-btn" type="button">&times;</button>
+            </div>
+            <form id="taskForm" onsubmit="return false;">
+                <input type="hidden" id="editingTaskId" value="">
+
+                <div class="form-group">
+                    <label for="taskTitle">Görev Başlığı</label>
+                    <input type="text" id="taskTitle" placeholder="Örn: API Entegrasyonu" required>
+                </div>
+                <div class="form-group">
+                    <label for="taskDesc">Açıklama</label>
+                    <textarea id="taskDesc" rows="4" placeholder="Görevin detaylarını yazın..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="taskPriority">Öncelik Derecesi</label>
+                    <select id="taskPriority">
+                        <option value="low">Düşük</option>
+                        <option value="medium" selected>Orta</option>
+                        <option value="high">Yüksek</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="cancelModalBtn" class="secondary-btn">İptal</button>
+                    <button type="submit" id="submitModalBtn" class="primary-btn">Görev Ekle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const userId = localStorage.getItem('user_id');
+        const userName = localStorage.getItem('user_name');
+
+        if (!userId) { window.location.href = '/'; } 
+        else { 
+            document.getElementById('welcomeText').innerText = userName;
+            // İsmin ilk harfini alıp Avatara basıyoruz
+            document.getElementById('userAvatar').innerText = userName.charAt(0);
+        }
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.clear();
+            window.location.href = '/';
+        });
+
+        // MODAL KONTROLLERİ
+        const taskModal = document.getElementById('taskModal');
+        const openModalBtn = document.getElementById('openModalBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const cancelModalBtn = document.getElementById('cancelModalBtn');
+        const modalTitle = document.getElementById('modalTitle');
+        const submitModalBtn = document.getElementById('submitModalBtn');
+        const editingTaskId = document.getElementById('editingTaskId');
+        const taskForm = document.getElementById('taskForm');
+
+        // + Yeni Görev dediğinde modalı "Ekleme Moduna" sokuyoruz
+        openModalBtn?.addEventListener('click', () => {
+            editingTaskId.value = ""; 
+            taskForm.reset();
+            modalTitle.innerText = "Yeni Görev Oluştur";
+            submitModalBtn.innerText = "Görev Ekle";
+            taskModal.classList.remove('hidden');
+        });
+
+        const closeModal = () => { taskModal.classList.add('hidden'); taskForm.reset(); };
+        closeModalBtn?.addEventListener('click', (e) => { e.preventDefault(); closeModal(); });
+        cancelModalBtn?.addEventListener('click', (e) => { e.preventDefault(); closeModal(); });
+        window.addEventListener('click', (e) => { if (e.target === taskModal) closeModal(); });
+
+        // TRANSLATION DICTIONARY FOR BADGES
+        const priorityLabels = { low: 'Düşük', medium: 'Orta', high: 'Yüksek' };
+
+        // ==========================================================
+        // DİNAMİK GÖREV YÜKLEME MOTORU
+        // ==========================================================
+        async function loadTasks() {
+            try {
+                const response = await fetch(`/api/tasks?user_id=${userId}`);
+                if (!response.ok) return;
+                const tasks = await response.json();
+
+                const lists = {
+                    todo: document.getElementById('todo'),
+                    in_progress: document.getElementById('in_progress'),
+                    done: document.getElementById('done')
+                };
+
+                Object.values(lists).forEach(list => list.innerHTML = '');
+                let counts = { todo: 0, in_progress: 0, done: 0 };
+
+                tasks.forEach(task => {
+                    const taskCard = document.createElement('div');
+                    taskCard.className = 'task-card';
+                    taskCard.id = `task-${task.id}`;
+                    taskCard.draggable = true;
+                    
+                    // Verileri HTML elementine data- attribute olarak gömüyoruz (Düzenleme butonu okuyabilsin diye)
+                    taskCard.setAttribute('data-title', task.title);
+                    taskCard.setAttribute('data-desc', task.description || '');
+                    taskCard.setAttribute('data-priority', task.priority || 'medium');
+
+                    taskCard.innerHTML = `
+                        <h4>${task.title}</h4>
+                        <p>${task.description || 'Açıklama belirtilmedi.'}</p>
+                        <span class="badge ${task.priority || 'medium'}">${priorityLabels[task.priority || 'medium']}</span>
+                        
+                        <button class="edit-task-btn" onclick="openEditModal(${task.id})">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 20h9"></path>
+                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                            </svg>
+                        </button>
+
+                        <button class="delete-task-btn" onclick="deleteTask(${task.id})">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
+                    `;
+
+                    taskCard.addEventListener('dragstart', dragStart);
+                    taskCard.addEventListener('dragend', dragEnd);
+
+                    if (lists[task.status]) {
+                        lists[task.status].appendChild(taskCard);
+                        counts[task.status]++;
+                    }
+                });
+
+                Object.keys(lists).forEach(status => {
+                    if (counts[status] === 0) {
+                        lists[status].innerHTML = `<div class="empty-placeholder">Henüz görev yok</div>`;
+                    }
+                });
+
+                document.getElementById('todo-count').innerText = counts.todo;
+                document.getElementById('inprogress-count').innerText = counts.in_progress;
+                document.getElementById('done-count').innerText = counts.done;
+
+            } catch (error) {
+                console.error("Yükleme hatası:", error);
+            }
+        }
+
+        // ==========================================================
+        // GÖREV DÜZENLEME MODALINI AÇMA (EDIT INTERFACE)
+        // ==========================================================
+        function openEditModal(taskId) {
+            const card = document.getElementById(`task-${taskId}`);
+            if (!card) return;
+
+            // Kartın içine gömdüğümüz eski dataları cımbızlıyoruz
+            const currentTitle = card.getAttribute('data-title');
+            const currentDesc = card.getAttribute('data-desc');
+            const currentPriority = card.getAttribute('data-priority');
+
+            // Modalı "Düzenleme Moduna" geçirip eski verileri basıyoruz
+            editingTaskId.value = taskId;
+            document.getElementById('taskTitle').value = currentTitle;
+            document.getElementById('taskDesc').value = currentDesc;
+            document.getElementById('taskPriority').value = currentPriority;
+
+            modalTitle.innerText = "Görevi Düzenle";
+            submitModalBtn.innerText = "Değişiklikleri Kaydet";
+            taskModal.classList.remove('hidden');
+        }
+
+        // GÖREV SİLME
+        async function deleteTask(taskId) {
+            if (!confirm("Bu görevi kalıcı olarak silmek istediğinize emin misiniz?")) return;
+            const cardElement = document.getElementById(`task-${taskId}`);
+            if (cardElement) cardElement.style.display = 'none'; 
+
+            try {
+                const response = await fetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+                if (response.ok) { loadTasks(); } 
+                else { if (cardElement) cardElement.style.display = 'block'; }
+            } catch (error) {
+                if (cardElement) cardElement.style.display = 'block';
+                console.error("Silme hatası:", error);
+            }
+        }
+
+        // SÜRÜKLE BIRAK MOTORU
+        function dragStart(e) { e.target.classList.add('dragging'); e.dataTransfer.setData("text", e.target.id); }
+        function dragEnd(e) { e.target.classList.remove('dragging'); }
+
+        const columns = document.querySelectorAll('.kanban-column');
+        columns.forEach(column => {
+            column.addEventListener('dragover', (e) => { e.preventDefault(); column.classList.add('drag-over'); });
+            column.addEventListener('dragleave', () => { column.classList.remove('drag-over'); });
+            column.addEventListener('drop', async (e) => {
+                e.preventDefault(); column.classList.remove('drag-over');
+                const data = e.dataTransfer.getData("text");
+                const draggedElement = document.getElementById(data);
+                const taskList = column.querySelector('.task-list');
+
+                if (taskList && draggedElement) {
+                    const taskId = data.split('-')[1];
+                    const newStatus = taskList.id;
+                    try {
+                        await fetch(`/api/tasks/${taskId}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ status: newStatus })
+                        });
+                        loadTasks();
+                    } catch (error) { console.error(error); }
+                }
+            });
+        });
+
+        // ==========================================================
+        // AKILLI FORM SUBMIT (HEM EKLEME HEM DÜZENLEME - POST & PUT)
+        // ==========================================================
+        taskForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('taskTitle').value;
+            const description = document.getElementById('taskDesc').value;
+            const priority = document.getElementById('taskPriority').value;
+            const idToEdit = editingTaskId.value;
+
+            // EĞER ID VARSA: DÜZENLEME YAPILIYORDUR (PUT)
+            if (idToEdit) {
+                try {
+                    const response = await fetch(`/api/tasks/${idToEdit}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ title, description, priority })
+                    });
+                    if (response.ok) { closeModal(); loadTasks(); }
+                } catch (error) { console.error(error); }
+            } 
+            // ID YOKSA: YENİ GÖREV EKLENİYORDUR (POST)
+            else {
+                try {
+                    const response = await fetch('/api/tasks', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ title, description, user_id: userId, priority })
+                    });
+                    if (response.ok) { closeModal(); loadTasks(); }
+                } catch (error) { console.error(error); }
+            }
+        });
+
+        loadTasks();
+    </script>
+</body>
+</html>

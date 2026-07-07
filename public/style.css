@@ -1,0 +1,167 @@
+/* Premium Minimalist Tema */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+
+body {
+    background-color: #0b0f19; /* Derin, mat lacivert/siyah tonu */
+    color: #f3f4f6;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+}
+
+/* Sade Kontur Çizgili Premium Kart */
+.auth-container {
+    background-color: #111827; /* Mat gri/siyah panel rengi */
+    padding: 40px;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 420px;
+    border: 1px solid #1f2937; /* Çok hafif, asil ara çizgi */
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+}
+
+/* Üst Başlık ve Logo Alanı */
+.auth-header {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.auth-header .logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    background-color: rgba(59, 130, 246, 0.05); /* Logoyla uyumlu çok hafif transparan mavi */
+    border-radius: 10px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.auth-header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+}
+
+.auth-header p {
+    font-size: 14px;
+    color: #9ca3af;
+    font-weight: 400;
+}
+
+/* Input Alanları */
+.input-field {
+    margin-bottom: 20px;
+}
+
+.input-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: #9ca3af;
+    margin-bottom: 6px;
+}
+
+.input-field input {
+    width: 100%;
+    padding: 12px 14px;
+    background-color: #0b0f19;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    color: #ffffff;
+    font-size: 15px;
+    transition: all 0.2s ease;
+}
+
+.input-field input:focus {
+    outline: none;
+    border-color: #3b82f6; /* Odaklanınca kurumsal maviye döner */
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+/* Premium Sade Buton */
+.submit-btn {
+    width: 100%;
+    padding: 12px;
+    background-color: #3b82f6; /* Sade düz mavi */
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    margin-top: 8px;
+}
+
+.submit-btn:hover {
+    background-color: #2563eb; /* Hafif koyu mavi */
+}
+
+/* Alt Mod Değiştirme Linki */
+.switch-mode {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 13px;
+    color: #9ca3af;
+}
+
+.switch-mode a {
+    color: #3b82f6;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.switch-mode a:hover {
+    text-decoration: underline;
+}
+
+/* Şık Bildirim Şeritleri */
+.global-msg {
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 20px;
+    text-align: center;
+    border: 1px solid transparent;
+}
+
+.global-msg.error {
+    background-color: rgba(239, 68, 68, 0.1);
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.2);
+}
+
+.global-msg.success {
+    background-color: rgba(16, 185, 129, 0.1);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.2);
+}
+
+/* Footer Bilgisi */
+.auth-footer {
+    margin-top: 32px;
+    text-align: center;
+    border-top: 1px solid #1f2937;
+    padding-top: 16px;
+    font-size: 11px;
+    color: #4b5563;
+}
+
+/* Yardımcı Sınıf */
+.hidden {
+    display: none !important;
+}
